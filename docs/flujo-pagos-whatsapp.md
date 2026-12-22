@@ -9,7 +9,7 @@ Payment is confirmed via WhatsApp:
 4. Verification passes if: `is_valid_receipt=true`, confidence ≥ 0.7, amount within ±5% of expected, and date is today or yesterday (Chile timezone).
 5. On success, appointment status is updated to `confirmed` and reminders are activated.
 
-Known open bug (see `docs/pendientes.md`): the webhook applies the receipt to "the client's nearest pending appointment" by phone — it can confirm the wrong one if there are 2+ pending appointments for the same phone.
+If the same phone has several pending appointments, `src/lib/receipt-matching.ts` (`selectReceiptTarget` + `matchRecipient`) picks the right one by amount (±5%) and recipient data.
 
 ## WhatsApp notification on booking (`/api/whatsapp/notify`)
 
@@ -30,7 +30,7 @@ Runs every 30 minutes (Vercel Cron), protected by `CRON_SECRET`. Handles:
 3. Auto-cancel `pending_payment` appointments older than 30 minutes.
 4. Auto-complete `confirmed` appointments whose `ends_at` has passed.
 
-Reminders use **Twilio template messages** (Meta-approved), configured via `TWILIO_TEMPLATE_RECORDATORIO_24H` and `TWILIO_TEMPLATE_RECORDATORIO_1H` env vars. **Reminder timings** (`reminder_timings` array on `barbershops`) are configurable: `24h`, `2h`, or both — read by this cron to decide which reminders to send. The column may not exist in older DB schemas; the code handles its absence gracefully.
+Reminders use **Twilio template messages** (Meta-approved), configured via `TWILIO_TEMPLATE_RECORDATORIO_24H` and `TWILIO_TEMPLATE_RECORDATORIO_1H` env vars. **Reminder timings** (`reminder_timings` array on `barbershops`) can be set to `24h`, `2h`, or both in Configuración, but **this cron does not read it**: it always sends the 24h and 1h reminders.
 
 ## Security notes
 

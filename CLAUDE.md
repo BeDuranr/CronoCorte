@@ -5,16 +5,10 @@ Detailed docs live in `docs/` and load **on demand** — read only the file(s) t
 
 ## Commands
 
-```bash
-npm run dev          # Start dev server
-npm run build        # Production build
-npm run lint         # ESLint
-npm test             # Run tests (Vitest, watch mode)
-npm run test:ui      # Vitest UI
-npm run test:coverage # Coverage report
-```
+Standard scripts are in `package.json`. Two gotchas:
 
-Run a single test file: `npx vitest run src/__tests__/cancel-route.test.ts`
+- Run tests with `npx vitest run` (one file: `npx vitest run src/__tests__/cancel-route.test.ts`). `npm test` starts watch mode and never exits.
+- Don't run `npm run lint`: there is no ESLint config, so it opens an interactive prompt. Use `npx tsc --noEmit` to check types.
 
 ## Project snapshot
 
