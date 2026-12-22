@@ -1,6 +1,9 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 
+// OJO: con carpeta src/, Next solo detecta este archivo dentro de src/.
+// Solo corre en las rutas privadas del matcher (y en '/', que lee la sesión).
+// Todo lo demás es público: /[slug], /cancelar/[token], /accept-invite, etc.
 export async function middleware(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request })
 
@@ -21,46 +24,37 @@ export async function middleware(request: NextRequest) {
     }
   )
 
+  // Redirige conservando las cookies de sesión recién refrescadas
+  const redirectTo = (path: string) => {
+    const response = NextResponse.redirect(new URL(path, request.url))
+    supabaseResponse.cookies.getAll().forEach(cookie => response.cookies.set(cookie))
+    return response
+  }
+
   const { data: { user } } = await supabase.auth.getUser()
   const { pathname } = request.nextUrl
 
-  // Rutas públicas — siempre accesibles
-  const publicPaths = ['/', '/login', '/register']
-  const isPublicPath = publicPaths.includes(pathname)
-  const isSlugPath = /^\/[a-z0-9-]+$/.test(pathname) && !pathname.startsWith('/api')
-  const isApiPath = pathname.startsWith('/api')
-
-  if (isPublicPath || isSlugPath || isApiPath) {
-    return supabaseResponse
-  }
+  // '/' decide su propio destino en page.tsx
+  if (pathname === '/') return supabaseResponse
 
   // Sin sesión → al login
-  if (!user) {
-    const url = request.nextUrl.clone()
-    url.pathname = '/login'
-    return NextResponse.redirect(url)
-  }
+  if (!user) return redirectTo('/login')
 
-  // Verificar rol del usuario para rutas protegidas
   const { data: profile } = await supabase
     .from('user_profiles')
     .select('role')
     .eq('id', user.id)
     .single()
 
-  const role = profile?.role
-
-  // Admin intenta acceder a rutas de worker y viceversa
-  if (pathname.startsWith('/dashboard') && role !== 'admin') {
-    return NextResponse.redirect(new URL('/agenda', request.url))
-  }
-  if (pathname.startsWith('/agenda') && role !== 'worker') {
-    return NextResponse.redirect(new URL('/dashboard', request.url))
-  }
+  // Cada rol a su panel. Se compara con el rol contrario (no con "distinto de")
+  // para no entrar en un bucle de redirecciones si el perfil no se pudo leer.
+  const isWorkerPath = pathname.startsWith('/agenda')
+  if (!isWorkerPath && profile?.role === 'worker') return redirectTo('/agenda')
+  if (isWorkerPath && profile?.role === 'admin') return redirectTo('/dashboard')
 
   return supabaseResponse
 }
 
 export const config = {
-  matcher: ['/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)'],
+  matcher: ['/', '/dashboard/:path*', '/agenda/:path*', '/onboarding/:path*'],
 }

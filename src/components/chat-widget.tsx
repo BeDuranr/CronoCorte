@@ -117,6 +117,7 @@ export function ChatWidget({ barbershopId, barbershopSlug, agentName = 'Asistent
         ...prev,
         { role: 'agent', content: 'Hubo un problema al conectar. Intenta de nuevo.' },
       ])
+      setLoading(false)
     }
   }
 
