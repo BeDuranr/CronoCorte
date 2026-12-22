@@ -4,7 +4,7 @@ import type { Metadata } from 'next'
 
 export const metadata: Metadata = { title: 'Iniciar sesión' }
 
-export default function LoginPage() {
+export default function LoginPage({ searchParams }: { searchParams: { error?: string } }) {
   return (
     <div className="min-h-screen flex flex-col items-center justify-center px-4 bg-[rgb(var(--bg))] py-10 sm:py-0">
 
@@ -18,6 +18,12 @@ export default function LoginPage() {
         <p className="text-sm text-[rgb(var(--fg-secondary))] mb-8">
           Ingresa a tu cuenta para gestionar tu barbería.
         </p>
+
+        {searchParams.error === 'enlace' && (
+          <p role="alert" className="mb-5 rounded-xl border border-brand-red/20 bg-brand-red/5 px-4 py-3 text-sm text-[rgb(var(--fg))]">
+            El enlace venció, ya se usó o se abrió en otro navegador. Pide uno nuevo y ábrelo en este mismo navegador.
+          </p>
+        )}
 
         <LoginForm />
 

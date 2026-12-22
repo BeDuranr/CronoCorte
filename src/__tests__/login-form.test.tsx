@@ -94,4 +94,13 @@ describe('LoginForm', () => {
     await userEvent.type(passwordInput, 'mi-clave-secreta')
     expect(passwordInput).toHaveValue('mi-clave-secreta')
   })
+
+  it('la contraseña es el acceso principal y el enlace una alternativa', () => {
+    render(<LoginForm />)
+    const entrar = screen.getByRole('button', { name: /entrar/i })
+    const enlace = screen.getByRole('button', { name: /enlace de acceso/i })
+    expect(entrar).toHaveAttribute('type', 'submit')
+    expect(enlace).toHaveAttribute('type', 'button')
+    expect(entrar.compareDocumentPosition(enlace) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
 })

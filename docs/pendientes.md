@@ -39,7 +39,7 @@ Resueltos: policy muerta `cancel by token` (eliminada), `booking-flow.backup.tsx
 
 | # | Optimización | Estado |
 |---|-------------|--------|
-| 1 | Middleware consulta `user_profiles` en cada request — guardar rol en JWT claim | 🟡 Pendiente — confirmado, `middleware.ts:45-49` sigue haciendo el `select` por request |
+| 1 | Middleware consulta `user_profiles` en cada request — guardar rol en JWT claim | 🟡 Pendiente — confirmado, `src/middleware.ts` hace el `select` por request, solo en rutas privadas desde 2026-12-22 |
 | 2 | Service role usado de más en `create`, `availability`, `cancel` | 🟡 Pendiente — confirmado, los tres siguen usando solo `createAdminClient()` |
 | 3 | Chequeo de conflictos en `create` hace 1 query por bloque | 🟡 Pendiente — confirmado, `appointments/create/route.ts:126-145` hace 2 queries (`appointments` + `blocked_slots`) por cada bloque en el loop |
 | 4 | `booking-flow.tsx` con ~1100 líneas — dividir en componentes | 🟡 Pendiente — empeoró: ahora son 1252 líneas |

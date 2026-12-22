@@ -24,15 +24,20 @@ export function LoginForm() {
   const [showReset, setShowReset] = useState(false)
   const [resetLoading, setResetLoading] = useState(false)
 
-  const handleMagicLink = async (e: React.FormEvent) => {
-    e.preventDefault()
+  const handleMagicLink = async () => {
     if (!email.trim()) return toast.error('Ingresa tu email')
     setMagicLoading(true)
     try {
       const { error } = await supabase.auth.signInWithOtp({
         email: email.trim(),
-        options: { emailRedirectTo: `${window.location.origin}/auth/callback` },
+        options: {
+          emailRedirectTo: `${window.location.origin}/auth/callback`,
+          // Las cuentas se crean en /register o por invitación; sin esto, un
+          // email desconocido crearía un admin sin barbería.
+          shouldCreateUser: false,
+        },
       })
+      if (error?.code === 'otp_disabled') throw new Error('No encontramos una cuenta con ese email')
       if (error) throw error
       setMagicSent(true)
     } catch (err: any) {
@@ -144,75 +149,76 @@ export function LoginForm() {
   // ── Formulario principal ──────────────────────────────────────────────────
   return (
     <div className="flex flex-col gap-5">
-      {/* Email compartido por ambos métodos */}
-      <div>
-        <label className="label">Email</label>
-        <input
-          type="email"
-          className="input"
-          placeholder="tucorreo@mail.com"
-          value={email}
-          onChange={e => setEmail(e.target.value)}
-          autoFocus
-        />
-      </div>
-
-      {/* CTA principal: magic link */}
-      <form onSubmit={handleMagicLink}>
-        <button
-          type="submit"
-          disabled={magicLoading}
-          className="btn-primary w-full flex items-center justify-center gap-2"
-        >
-          {magicLoading
-            ? <Loader2 size={15} className="animate-spin" />
-            : <Mail size={15} />}
-          Enviarme enlace de acceso
+      {/* Método principal: email + contraseña */}
+      <form onSubmit={handlePassword} className="flex flex-col gap-4">
+        <div>
+          <label htmlFor="login-email" className="label">Email</label>
+          <input
+            id="login-email"
+            name="email"
+            type="email"
+            autoComplete="username"
+            className="input"
+            placeholder="tucorreo@mail.com"
+            value={email}
+            onChange={e => setEmail(e.target.value)}
+            autoFocus
+          />
+        </div>
+        <div>
+          <label htmlFor="login-password" className="label">Contraseña</label>
+          <div className="relative">
+            <input
+              id="login-password"
+              name="password"
+              type={showPassword ? 'text' : 'password'}
+              autoComplete="current-password"
+              className="input pr-10 [&::-ms-reveal]:hidden [&::-webkit-contacts-auto-fill-button]:hidden"
+              style={{ WebkitTextSecurity: showPassword ? 'none' : undefined } as any}
+              placeholder="Contraseña"
+              value={password}
+              onChange={e => setPassword(e.target.value)}
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword(v => !v)}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-[rgb(var(--fg-secondary))] hover:text-[rgb(var(--fg))] transition-colors"
+              aria-label={showPassword ? 'Ocultar' : 'Mostrar'}
+            >
+              {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
+            </button>
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowReset(true)}
+            className="mt-2 text-xs text-[rgb(var(--fg-secondary))] hover:text-brand-red transition-colors"
+          >
+            ¿Olvidaste tu contraseña?
+          </button>
+        </div>
+        <button type="submit" disabled={passwordLoading} className="btn-primary w-full">
+          {passwordLoading ? <Loader2 size={15} className="animate-spin" /> : 'Entrar'}
         </button>
       </form>
 
       {/* Separador */}
       <div className="flex items-center gap-3">
         <div className="flex-1 h-px bg-[rgb(var(--fg-secondary))]/15" />
-        <span className="text-xs text-[rgb(var(--fg-secondary))]">o con contraseña</span>
+        <span className="text-xs text-[rgb(var(--fg-secondary))]">o sin contraseña</span>
         <div className="flex-1 h-px bg-[rgb(var(--fg-secondary))]/15" />
       </div>
 
-      {/* Método secundario: contraseña */}
-      <form onSubmit={handlePassword} className="flex flex-col gap-3">
-        <div className="relative">
-          <input
-            type={showPassword ? 'text' : 'password'}
-            className="input pr-10 [&::-ms-reveal]:hidden [&::-webkit-contacts-auto-fill-button]:hidden"
-            style={{ WebkitTextSecurity: showPassword ? 'none' : undefined } as any}
-            placeholder="Contraseña"
-            value={password}
-            onChange={e => setPassword(e.target.value)}
-          />
-          <button
-            type="button"
-            onClick={() => setShowPassword(v => !v)}
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-[rgb(var(--fg-secondary))] hover:text-[rgb(var(--fg))] transition-colors"
-            aria-label={showPassword ? 'Ocultar' : 'Mostrar'}
-          >
-            {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
-          </button>
-        </div>
-        <button
-          type="submit"
-          disabled={passwordLoading}
-          className="btn-secondary w-full flex items-center justify-center gap-2"
-        >
-          {passwordLoading ? <Loader2 size={15} className="animate-spin" /> : 'Entrar'}
-        </button>
-      </form>
-
+      {/* Alternativa: enlace mágico al email escrito arriba */}
       <button
         type="button"
-        onClick={() => { setShowReset(true) }}
-        className="text-xs text-center text-[rgb(var(--fg-secondary))] hover:text-brand-red transition-colors"
+        onClick={handleMagicLink}
+        disabled={magicLoading}
+        className="btn-secondary w-full"
       >
-        ¿Olvidaste tu contraseña?
+        {magicLoading
+          ? <Loader2 size={15} className="animate-spin" />
+          : <Mail size={15} />}
+        Enviarme enlace de acceso
       </button>
     </div>
   )

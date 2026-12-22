@@ -380,7 +380,11 @@ function StepDateTime({
   const [loadingSlots, setLoadingSlots] = useState(false)
   const [weekOffset, setWeekOffset] = useState(0)
   const [loadedDay, setLoadedDay] = useState<string | null>(null)
+  const [loadError, setLoadError] = useState(false)
   const slotsCache = useRef<Map<string, SlotStatus[]>>(new Map())
+  // Identifica la última carga pedida: si el cliente cambia de día antes de que
+  // responda la anterior, esa respuesta vieja se ignora.
+  const loadId = useRef(0)
 
   const today = startOfDay(new Date())
   const visibleDays = Array.from({ length: 14 }, (_, i) => addDays(today, i + weekOffset * 14))
@@ -392,6 +396,8 @@ function StepDateTime({
 
   const loadSlots = async (date: Date) => {
     onDateChange(date)
+    const id = ++loadId.current
+    setLoadError(false)
     const dateStr = format(date, 'yyyy-MM-dd')
     const cacheKey = `${workerId}__${dateStr}`
 
@@ -399,6 +405,7 @@ function StepDateTime({
     if (slotsCache.current.has(cacheKey)) {
       setSlots(slotsCache.current.get(cacheKey)!)
       setLoadedDay(dateStr)
+      setLoadingSlots(false)
       return
     }
 
@@ -410,11 +417,10 @@ function StepDateTime({
         setSlots([]); setLoadedDay(dateStr); return
       }
 
-      let existing: { starts_at: string; ends_at: string }[] = []
-      try {
-        const res = await fetch(`/api/availability?worker_id=${encodeURIComponent(workerId)}&date=${dateStr}`)
-        if (res.ok) { const json = await res.json(); existing = json.occupied ?? [] }
-      } catch { existing = [] }
+      const res = await fetch(`/api/availability?worker_id=${encodeURIComponent(workerId)}&date=${dateStr}`)
+      if (!res.ok) throw new Error('No se pudo consultar la disponibilidad')
+      const json = await res.json()
+      const existing: { starts_at: string; ends_at: string }[] = json.occupied ?? []
 
       const withStatus = calculateSlotsWithStatus({
         availability: avail,
@@ -424,10 +430,17 @@ function StepDateTime({
         slotIntervalMinutes,
       })
       slotsCache.current.set(cacheKey, withStatus)
+      if (id !== loadId.current) return
       setSlots(withStatus)
       setLoadedDay(dateStr)
+    } catch {
+      // Sin saber qué está ocupado no se muestran horas (ni se guarda en caché)
+      if (id !== loadId.current) return
+      setSlots([])
+      setLoadedDay(null)
+      setLoadError(true)
     } finally {
-      setLoadingSlots(false)
+      if (id === loadId.current) setLoadingSlots(false)
     }
   }
 
@@ -506,6 +519,13 @@ function StepDateTime({
       {/* Slots agrupados por franja */}
       {loadingSlots ? (
         <SlotsSkeleton />
+      ) : loadError ? (
+        <div role="alert" className="flex flex-col items-center gap-3 text-center py-6 text-[rgb(var(--fg-secondary))] text-sm">
+          No pudimos cargar los horarios de ese día.
+          <button type="button" onClick={() => loadSlots(selectedDate)} className="btn-secondary">
+            <RefreshCw size={14} /> Reintentar
+          </button>
+        </div>
       ) : groups.length > 0 ? (
         <div ref={slotsRef} className="flex flex-col gap-5">
           {groups.map(({ label, slots: gs }) => (
@@ -1298,7 +1318,11 @@ export function BookingFlow({ barbershop, services, workers, availability, overr
                 <StepDateTime
                   selectedDate={selectedDate}
                   selectedTimes={selectedTimes}
-                  onDateChange={setSelectedDate}
+                  onDateChange={d => {
+                    // Las horas elegidas son de un día concreto: al cambiarlo, se limpian
+                    if (format(d, 'yyyy-MM-dd') !== format(selectedDate, 'yyyy-MM-dd')) setSelectedTimes([])
+                    setSelectedDate(d)
+                  }}
                   onToggleTime={toggleTime}
                   availability={availability}
                   overrides={overrides}
