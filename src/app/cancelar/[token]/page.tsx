@@ -1,9 +1,10 @@
 import { createAdminClient } from '@/lib/supabase/server'
 import { notFound } from 'next/navigation'
-import { format, parseISO, isBefore, differenceInHours } from 'date-fns'
+import { format, parseISO, isBefore } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { CancelActions } from './cancel-button'
 import { CronoLogo } from '@/components/crono-logo'
+import { isCancelWindowClosed } from '@/lib/utils'
 
 export default async function CancelarPage({ params }: { params: { token: string } }) {
   const supabase = createAdminClient()
@@ -32,11 +33,7 @@ export default async function CancelarPage({ params }: { params: { token: string
 
   // Check cancellation policy
   const cancelPolicy: string = shop?.cancel_policy ?? '2h'
-  const hoursUntil = differenceInHours(startsAt, now)
-  const policyBlocked =
-    cancelPolicy === '2h' ? hoursUntil < 2 :
-    cancelPolicy === '24h' ? hoursUntil < 24 :
-    false // 'libre' = always allowed
+  const policyBlocked = isCancelWindowClosed(cancelPolicy, startsAt, now)
 
   const policyLabel =
     cancelPolicy === '2h' ? 'Puedes cambiar o cancelar hasta 2 horas antes.' :

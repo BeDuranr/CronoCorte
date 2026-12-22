@@ -8,6 +8,18 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
 }
 
+// ¿Venció el plazo del cliente para cancelar? 'libre' nunca vence; sin política
+// definida se usa '2h', igual que el default de la BD.
+export function isCancelWindowClosed(
+  policy: string | null | undefined,
+  startsAt: Date,
+  now: Date = new Date(),
+): boolean {
+  const effective = policy ?? '2h'
+  const minHours = effective === '2h' ? 2 : effective === '24h' ? 24 : 0
+  return minHours > 0 && startsAt.getTime() - now.getTime() < minHours * 3600_000
+}
+
 // Formatear precio en pesos chilenos
 export function formatPrice(amount: number): string {
   return new Intl.NumberFormat('es-CL', {

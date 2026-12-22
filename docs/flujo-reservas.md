@@ -30,5 +30,5 @@ Public endpoint — no auth required. Returns only `{starts_at, ends_at}` ranges
 ## Business rules — Cancelación
 
 - **Cancel policy** is set per barbershop (`cancel_policy` field): `libre` (always allowed), `2h` (blocked within 2h of appointment), `24h` (blocked within 24h). Default is `2h`.
-- The `/cancelar/[token]` page enforces the policy client-side and shows the policy text. The page is public (no auth) — security relies on the unguessable `cancel_token` UUID.
+- The policy is enforced server-side in `/api/appointments/cancel` (HTTP 403 when the window has closed) and the `/cancelar/[token]` page hides the button and shows the policy text; both use `isCancelWindowClosed()` (`src/lib/utils.ts`). Admin cancellations (`admin-cancel`) are not subject to it. The page is public (no auth) — security relies on the unguessable `cancel_token` UUID.
 - **Refunds are manual**: if the client already paid, the cancellation page shows a note that the barbershop will coordinate the refund via WhatsApp. There is no automated refund flow.

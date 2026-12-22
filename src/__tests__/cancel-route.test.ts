@@ -98,7 +98,7 @@ describe('POST /api/appointments/cancel', () => {
       data: {
         id: '3',
         status: 'confirmed',
-        starts_at: new Date(Date.now() + 3600_000).toISOString(), // en 1 hora
+        starts_at: new Date(Date.now() + 3 * 3600_000).toISOString(), // en 3 horas
       },
       error: null,
     })
@@ -111,12 +111,39 @@ describe('POST /api/appointments/cancel', () => {
     expect(body.success).toBe(true)
   })
 
+  it.each([
+    ['2h', 1, 403],
+    ['2h', 3, 200],
+    ['24h', 23, 403],
+    ['24h', 25, 200],
+    ['libre', 1, 200],
+    [null, 1, 403], // sin política definida se aplica '2h'
+  ])('política %s con la cita en %i h responde %i', async (policy, hours, status) => {
+    mockSingle.mockResolvedValue({
+      data: {
+        id: '5',
+        status: 'confirmed',
+        starts_at: new Date(Date.now() + hours * 3600_000).toISOString(),
+        barbershops: { cancel_policy: policy },
+      },
+      error: null,
+    })
+    mockUpdate.mockResolvedValue({ error: null })
+
+    const res = await POST(makeRequest({ token: 'token-politica' }))
+    expect(res.status).toBe(status)
+    if (status === 403) {
+      expect((await res.json()).message).toMatch(/plazo/i)
+      expect(mockUpdate).not.toHaveBeenCalled()
+    }
+  })
+
   it('retorna 500 si falla el update en Supabase', async () => {
     mockSingle.mockResolvedValue({
       data: {
         id: '4',
         status: 'confirmed',
-        starts_at: new Date(Date.now() + 3600_000).toISOString(),
+        starts_at: new Date(Date.now() + 3 * 3600_000).toISOString(),
       },
       error: null,
     })
