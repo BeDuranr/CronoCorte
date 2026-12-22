@@ -73,7 +73,7 @@ CREATE TABLE barbershops (
   whatsapp_template_confirmed TEXT,
   whatsapp_template_reminder  TEXT,
   -- Agente de IA
-  agent_enabled               BOOLEAN DEFAULT TRUE,
+  agent_enabled               BOOLEAN DEFAULT FALSE,
   agent_name                  VARCHAR DEFAULT 'Asistente',
   agent_tone                  agent_tone DEFAULT 'relajado',
   agent_prompt_custom         TEXT DEFAULT '',

@@ -60,6 +60,11 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ reply: 'Barbería no encontrada.' }, { status: 404 })
     }
 
+    // Con el chat apagado en Configuración tampoco se atienden llamadas directas
+    if (!shop.agent_enabled) {
+      return NextResponse.json({ reply: 'El asistente no está disponible.' }, { status: 403 })
+    }
+
     const agentName = shop?.agent_name || 'Asistente'
     const tone = shop?.agent_tone || 'relajado'
     const bookingUrl = `${process.env.NEXT_PUBLIC_APP_URL}/${barbershop_slug}`
